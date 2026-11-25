@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Camera,
   CheckCircle2,
   ExternalLink,
@@ -15,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { localStore } from './localStore.js';
+import { formatMoney, renderTemplate } from './shared.js';
 
 const USE_LOCAL = import.meta.env.MODE === 'pages';
 
@@ -47,23 +51,10 @@ const dollarsInputToCents = (val) => {
   const n = Number(val);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 };
-const formatMoney = (cents) => (cents ? `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })}` : '—');
-
-function interpolatePreview(body, client) {
-  const vars = {
-    first_name: client.first_name || 'there',
-    last_name: client.last_name || '',
-    photoshoot_type: client.photoshoot_type || 'photography',
-    session_date: client.session_date || 'your upcoming date',
-    deposit_amount: client.deposit_amount ? formatMoney(client.deposit_amount) : 'your',
-    photos_link: client.photos_link || 'check your email for your private link',
-  };
-  return (body || '').replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '');
-}
 
 export default function App() {
   const [surface, setSurface] = useState('contact'); // 'contact' | 'admin'
-  const [health, setHealth] = useState({ sms_mode: 'local_sim', twilio_missing: [] });
+  const [health, setHealth] = useState({ sms_mode: 'local_sim', quo_missing: [] });
 
   useEffect(() => {
     if (USE_LOCAL) {
@@ -132,7 +123,6 @@ function PublicContactPage({ onGoAdmin }) {
     phone_number: '',
     photoshoot_type: '',
     session_notes: '',
-    sms_opt_in: true,
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -192,7 +182,6 @@ function PublicContactPage({ onGoAdmin }) {
                   phone_number: '',
                   photoshoot_type: '',
                   session_notes: '',
-                  sms_opt_in: true,
                 });
               }}
               className="border border-[#D8D2C7] bg-white px-6 py-3 text-xs uppercase tracking-[0.16em] text-[#363636] hover:border-[#363636]"
@@ -335,12 +324,16 @@ function AdminPortal({ health }) {
   const [smsLogs, setSmsLogs] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [excludeDone, setExcludeDone] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
+  const [sortBy, setSortBy] = useState({ key: '', dir: 'asc' });
   const [selectedClient, setSelectedClient] = useState(null);
   const [showSmsOutbox, setShowSmsOutbox] = useState(false);
   const [pendingTransition, setPendingTransition] = useState(null); // { client, nextStatus, patchOverrides }
   const [toast, setToast] = useState(null);
   const [draggingId, setDraggingId] = useState(null);
+
+  const toastTimerRef = useRef(null);
 
   const loadData = async (includeHidden = showHidden) => {
     if (USE_LOCAL) {
@@ -349,14 +342,18 @@ function AdminPortal({ health }) {
       setSmsLogs(localStore.getSmsLogs());
       return;
     }
-    const [cRes, tRes, lRes] = await Promise.all([
-      fetch(`/api/clients?include_hidden=${includeHidden ? '1' : '0'}`).then((r) => r.json()),
-      fetch('/api/sms-templates').then((r) => r.json()),
-      fetch('/api/sms-logs').then((r) => r.json()),
-    ]);
-    setClients(cRes.data || []);
-    setTemplates(tRes.data || []);
-    setSmsLogs(lRes.data || []);
+    try {
+      const [cRes, tRes, lRes] = await Promise.all([
+        fetch(`/api/clients?include_hidden=${includeHidden ? '1' : '0'}`).then((r) => r.json()),
+        fetch('/api/sms-templates').then((r) => r.json()),
+        fetch('/api/sms-logs').then((r) => r.json()),
+      ]);
+      setClients(cRes.data || []);
+      setTemplates(tRes.data || []);
+      setSmsLogs(lRes.data || []);
+    } catch {
+      showToast('Error: Failed to load CRM data');
+    }
   };
 
   useEffect(() => {
@@ -364,14 +361,24 @@ function AdminPortal({ health }) {
   }, [showHidden]);
 
   const showToast = (msg) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    setTimeout(() => setToast(null), 4500);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4500);
+  };
+
+  const toggleSort = (key) => {
+    setSortBy((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: 'asc' }
+    );
   };
 
   const filteredClients = useMemo(() => {
-    return clients.filter((c) => {
+    const list = clients.filter((c) => {
       if (view === 'projects' && c.status === 'lead' && !(c.deposit_amount > 0)) return false;
       if (view === 'clients' && statusFilter && c.status !== statusFilter) return false;
+      if (view === 'clients' && excludeDone && c.status === 'done') return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const hay = `${c.first_name} ${c.last_name} ${c.email} ${c.phone_number} ${c.photoshoot_type}`.toLowerCase();
@@ -379,7 +386,29 @@ function AdminPortal({ health }) {
       }
       return true;
     });
-  }, [clients, view, statusFilter, search]);
+
+    if (!sortBy.key) return list;
+
+    const dir = sortBy.dir === 'asc' ? 1 : -1;
+    const statusRank = (s) => STATUSES.findIndex((x) => x.key === s);
+    return [...list].sort((a, b) => {
+      if (sortBy.key === 'deposit_date' || sortBy.key === 'session_date') {
+        const va = a[sortBy.key] || '';
+        const vb = b[sortBy.key] || '';
+        if (!va && !vb) return 0;
+        if (!va) return 1;
+        if (!vb) return -1;
+        return va.localeCompare(vb) * dir;
+      }
+      if (sortBy.key === 'name') {
+        return `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`) * dir;
+      }
+      if (sortBy.key === 'status') {
+        return (statusRank(a.status) - statusRank(b.status)) * dir;
+      }
+      return String(a[sortBy.key] || '').localeCompare(String(b[sortBy.key] || '')) * dir;
+    });
+  }, [clients, view, statusFilter, excludeDone, search, sortBy]);
 
   const initiateStatusChange = (client, nextStatus, patchOverrides = {}) => {
     if (client.status === nextStatus && Object.keys(patchOverrides).length === 0) return;
@@ -397,7 +426,7 @@ function AdminPortal({ health }) {
     if (client.status !== nextStatus) {
       const tpl = templates.find((t) => t.status_trigger === nextStatus);
       const previewClient = { ...client, ...patchOverrides, status: nextStatus };
-      const rendered = tpl ? interpolatePreview(tpl.body, previewClient) : '';
+      const rendered = tpl ? renderTemplate(tpl.body, previewClient) : '';
       setPendingTransition({
         client: previewClient,
         nextStatus,
@@ -433,7 +462,7 @@ function AdminPortal({ health }) {
     await loadData();
     if (selectedClient?.id === clientId) setSelectedClient(data.client);
     if (data.sms_triggered) {
-      const modeLabel = data.sms_triggered.delivery_status === 'sent' ? 'Twilio SMS sent' : 'Simulated SMS logged';
+      const modeLabel = data.sms_triggered.delivery_status === 'sent' ? 'Quo SMS sent' : 'Simulated SMS logged';
       showToast(`${modeLabel} to ${data.client.first_name} (${data.sms_triggered.delivery_status})`);
     } else {
       showToast(`Updated ${data.client.first_name} ${data.client.last_name}`);
@@ -476,17 +505,17 @@ function AdminPortal({ health }) {
         <div className="flex items-center gap-3">
           <span
             className={`rounded-full border px-3 py-1 text-[11px] font-medium ${
-              health.sms_mode === 'twilio'
+              health.sms_mode === 'quo'
                 ? 'border-[#CFE0D1] bg-[#E7EFE8] text-[#3B5E44]'
                 : 'border-[#E4DACD] bg-[#F2ECE4] text-[#6E655E]'
             }`}
             title={
-              health.twilio_missing?.length
-                ? `Add ${health.twilio_missing.join(', ')} to .env for live Twilio SMS`
-                : 'Twilio live mode active'
+              health.quo_missing?.length
+                ? `Add ${health.quo_missing.join(', ')} and SMS_MODE=quo in .env for live Quo SMS`
+                : 'Quo live mode active'
             }
           >
-            SMS: {health.sms_mode === 'twilio' ? 'Twilio Live' : 'Local Simulator'}
+            SMS: {health.sms_mode === 'quo' ? 'Quo Live' : 'Local Simulator'}
           </span>
 
           {USE_LOCAL && (
@@ -547,8 +576,16 @@ function AdminPortal({ health }) {
                 </button>
               ))}
               <button
+                onClick={() => setExcludeDone((v) => !v)}
+                className={`ml-2 rounded-full border px-3 py-1 text-xs ${
+                  excludeDone ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
+                }`}
+              >
+                {excludeDone ? 'Done Excluded' : 'Exclude Done'}
+              </button>
+              <button
                 onClick={() => setShowHidden((v) => !v)}
-                className={`ml-2 flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${
+                className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${
                   showHidden ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
                 }`}
               >
@@ -585,13 +622,38 @@ function AdminPortal({ health }) {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#E6E2DA] bg-[#FAF9F6] text-[11px] uppercase tracking-[0.12em] text-[#656565]">
               <tr>
-                <th className="px-4 py-3 font-medium">Client</th>
-                <th className="px-4 py-3 font-medium">Contact</th>
-                <th className="px-4 py-3 font-medium">Photoshoot</th>
-                <th className="px-4 py-3 font-medium">Deposit</th>
-                <th className="px-4 py-3 font-medium">Session</th>
-                <th className="px-4 py-3 font-medium">Photos Link</th>
-                <th className="px-4 py-3 font-medium">Status</th>
+                {[
+                  { key: 'name', label: 'Client' },
+                  { key: null, label: 'Contact' },
+                  { key: 'photoshoot_type', label: 'Photoshoot' },
+                  { key: 'deposit_date', label: 'Deposit' },
+                  { key: 'session_date', label: 'Session' },
+                  { key: null, label: 'Photos Link' },
+                  { key: 'status', label: 'Status' },
+                ].map((col) => (
+                  <th key={col.label} className="px-4 py-3 font-medium">
+                    {col.key ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(col.key)}
+                        className="inline-flex items-center gap-1 uppercase tracking-[0.12em] hover:text-[#000000]"
+                      >
+                        {col.label}
+                        {sortBy.key === col.key ? (
+                          sortBy.dir === 'asc' ? (
+                            <ArrowUp className="h-3 w-3" />
+                          ) : (
+                            <ArrowDown className="h-3 w-3" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3 w-3 opacity-40" />
+                        )}
+                      </button>
+                    ) : (
+                      col.label
+                    )}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFECE6]">
@@ -775,6 +837,7 @@ function AdminPortal({ health }) {
       {/* CLIENT / PROJECT DETAIL DRAWER */}
       {selectedClient && (
         <ClientDetailDrawer
+          key={selectedClient.id}
           client={selectedClient}
           onClose={() => setSelectedClient(null)}
           onToggleHidden={async () => {
@@ -848,7 +911,7 @@ function AdminPortal({ health }) {
                 className="flex items-center gap-1.5 bg-[#363636] px-5 py-2 text-xs uppercase tracking-[0.12em] text-white hover:bg-black"
               >
                 <Send className="h-3.5 w-3.5" />
-                {health.sms_mode === 'twilio' ? 'Move & Send Twilio SMS' : 'Move & Simulate SMS'}
+                {health.sms_mode === 'quo' ? 'Move & Send Quo SMS' : 'Move & Simulate SMS'}
               </button>
             </div>
           </div>
