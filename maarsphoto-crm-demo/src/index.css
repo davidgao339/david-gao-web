@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F7F7F2;
+    color: #363636;
+  }
+
+  h1, h2, h3, .font-serif-editorial {
+    font-family: 'Lora', Georgia, serif;
+  }
+}
