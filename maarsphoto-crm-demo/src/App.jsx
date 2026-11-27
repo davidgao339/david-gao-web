@@ -70,10 +70,10 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F7F7F2] text-[#363636]">
       <header className="sticky top-0 z-30 border-b border-[#E6E2DA] bg-[#F7F7F2]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <Camera className="h-5 w-5 text-[#363636]" strokeWidth={1.5} />
-            <span className="font-serif-editorial text-xl tracking-[0.18em] text-[#000000]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Camera className="h-5 w-5 shrink-0 text-[#363636]" strokeWidth={1.5} />
+            <span className="font-serif-editorial text-base tracking-[0.14em] text-[#000000] sm:text-xl sm:tracking-[0.18em]">
               MAARS PHOTO
             </span>
             <span className="hidden rounded-full border border-[#DDD7CC] bg-white px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-[#656565] sm:inline-block">
@@ -81,10 +81,10 @@ export default function App() {
             </span>
           </div>
 
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setSurface('contact')}
-              className={`px-4 py-2 text-xs uppercase tracking-[0.14em] transition ${
+              className={`whitespace-nowrap px-3 py-2 text-[11px] uppercase tracking-[0.1em] transition sm:px-4 sm:text-xs sm:tracking-[0.14em] ${
                 surface === 'contact'
                   ? 'bg-[#363636] text-white'
                   : 'border border-[#D8D2C7] bg-white text-[#363636] hover:border-[#363636]'
@@ -94,7 +94,7 @@ export default function App() {
             </button>
             <button
               onClick={() => setSurface('admin')}
-              className={`px-4 py-2 text-xs uppercase tracking-[0.14em] transition ${
+              className={`whitespace-nowrap px-3 py-2 text-[11px] uppercase tracking-[0.1em] transition sm:px-4 sm:text-xs sm:tracking-[0.14em] ${
                 surface === 'admin'
                   ? 'bg-[#363636] text-white'
                   : 'border border-[#D8D2C7] bg-white text-[#363636] hover:border-[#363636]'
@@ -155,8 +155,8 @@ function PublicContactPage({ onGoAdmin }) {
 
   if (submittedClient) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <div className="border border-[#E6E2DA] bg-white p-10 text-center shadow-xs">
+      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
+        <div className="border border-[#E6E2DA] bg-white p-6 text-center shadow-xs sm:p-10">
           <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#3B5E44]" strokeWidth={1.5} />
           <h1 className="font-serif-editorial text-3xl text-[#000000]">
             Thank you, {submittedClient.first_name}.
@@ -195,12 +195,12 @@ function PublicContactPage({ onGoAdmin }) {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <div className="mb-10 text-center">
+    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-8 text-center sm:mb-10">
         <p className="text-[11px] uppercase tracking-[0.22em] text-[#7D7D7D]">
           Toronto &amp; GTA Photography Studio
         </p>
-        <h1 className="font-serif-editorial mt-3 text-4xl font-normal text-[#000000]">
+        <h1 className="font-serif-editorial mt-3 text-3xl font-normal text-[#000000] sm:text-4xl">
           Let&apos;s plan your session
         </h1>
         <p className="mt-3 text-sm text-[#656565]">
@@ -208,7 +208,7 @@ function PublicContactPage({ onGoAdmin }) {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6 border border-[#E6E2DA] bg-white p-8 shadow-xs sm:p-10">
+      <form onSubmit={handleSubmit} className="space-y-6 border border-[#E6E2DA] bg-white p-5 shadow-xs sm:p-10">
         {error && (
           <div className="border border-[#E7C6C2] bg-[#FDF4F3] px-4 py-3 text-xs text-[#8A3B32]">
             {error}
@@ -470,8 +470,18 @@ function AdminPortal({ health }) {
     return true;
   };
 
+  useEffect(() => {
+    const open = Boolean(selectedClient || showSmsOutbox || pendingTransition);
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [selectedClient, showSmsOutbox, pendingTransition]);
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
       {/* Subheader & Mode Banner */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#E6E2DA] pb-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -502,7 +512,7 @@ function AdminPortal({ health }) {
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span
             className={`rounded-full border px-3 py-1 text-[11px] font-medium ${
               health.sms_mode === 'quo'
@@ -558,7 +568,7 @@ function AdminPortal({ health }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => setStatusFilter('')}
-                className={`rounded-full border px-3 py-1 text-xs ${
+                className={`rounded-full border px-3 py-2 text-xs sm:py-1 ${
                   !statusFilter ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
                 }`}
               >
@@ -568,7 +578,7 @@ function AdminPortal({ health }) {
                 <button
                   key={s.key}
                   onClick={() => setStatusFilter(s.key)}
-                  className={`rounded-full border px-3 py-1 text-xs ${
+                  className={`rounded-full border px-3 py-2 text-xs sm:py-1 ${
                     statusFilter === s.key ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
                   }`}
                 >
@@ -577,7 +587,7 @@ function AdminPortal({ health }) {
               ))}
               <button
                 onClick={() => setExcludeDone((v) => !v)}
-                className={`ml-2 rounded-full border px-3 py-1 text-xs ${
+                className={`rounded-full border px-3 py-2 text-xs sm:py-1 ${
                   excludeDone ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
                 }`}
               >
@@ -585,7 +595,7 @@ function AdminPortal({ health }) {
               </button>
               <button
                 onClick={() => setShowHidden((v) => !v)}
-                className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${
+                className={`flex items-center gap-1 rounded-full border px-3 py-2 text-xs sm:py-1 ${
                   showHidden ? 'border-[#363636] bg-[#363636] text-white' : 'border-[#DDD7CC] bg-white text-[#656565]'
                 }`}
               >
@@ -597,7 +607,7 @@ function AdminPortal({ health }) {
             <div className="flex items-center gap-1 border border-[#DDD7CC] bg-white p-1">
               <button
                 onClick={() => setProjectLayout('kanban')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:py-1 ${
                   projectLayout === 'kanban' ? 'bg-[#363636] text-white' : 'text-[#656565]'
                 }`}
               >
@@ -605,7 +615,7 @@ function AdminPortal({ health }) {
               </button>
               <button
                 onClick={() => setProjectLayout('table')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:py-1 ${
                   projectLayout === 'table' ? 'bg-[#363636] text-white' : 'text-[#656565]'
                 }`}
               >
@@ -616,9 +626,83 @@ function AdminPortal({ health }) {
         </div>
       )}
 
-      {/* CLIENT VIEW (Table of all leads) */}
+      {/* CLIENT VIEW (Mobile cards + Desktop table) */}
       {(view === 'clients' || (view === 'projects' && projectLayout === 'table')) && (
-        <div className="overflow-x-auto border border-[#E6E2DA] bg-white">
+        <>
+          <div className="space-y-3 sm:hidden">
+            {filteredClients.map((c) => {
+              const meta = statusMeta(c.status);
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => setSelectedClient(c)}
+                  className={`border border-[#E6E2DA] bg-white p-4 ${c.is_hidden ? 'opacity-60' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-[#000000]">
+                        {c.first_name} {c.last_name}
+                        {c.is_hidden ? (
+                          <span className="ml-2 rounded bg-[#EFECE6] px-1.5 py-0.5 text-[10px] uppercase text-[#7D7D7D]">
+                            Hidden
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[#656565]">{c.photoshoot_type}</div>
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                      <select
+                        value={c.status}
+                        onChange={(e) => initiateStatusChange(c, e.target.value)}
+                        className={`rounded-full border px-2.5 py-1.5 text-xs font-medium outline-none ${meta.badge}`}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s.key} value={s.key} className="bg-white text-[#363636]">
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 space-y-0.5 text-xs text-[#656565]">
+                    <div className="truncate">{c.email}</div>
+                    <div>{c.phone_number}</div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EFECE6] pt-2.5 text-xs tabular-nums">
+                    <div>
+                      <span className="block text-[10px] uppercase text-[#999]">Deposit</span>
+                      {formatMoney(c.deposit_amount)}
+                      {c.deposit_date && <span className="block text-[11px] text-[#7D7D7D]">{c.deposit_date}</span>}
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-[#999]">Session</span>
+                      {formatMoney(c.session_amount)}
+                      {c.session_date && <span className="block text-[11px] text-[#7D7D7D]">{c.session_date}</span>}
+                    </div>
+                  </div>
+                  {c.photos_link && (
+                    <div className="mt-2.5 border-t border-[#EFECE6] pt-2" onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={c.photos_link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-[#363636] underline decoration-[#CFC8BC]"
+                      >
+                        Open Gallery <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {filteredClients.length === 0 && (
+              <div className="border border-[#E6E2DA] bg-white px-4 py-10 text-center text-sm text-[#7D7D7D]">
+                No matching records found.
+              </div>
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto border border-[#E6E2DA] bg-white sm:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#E6E2DA] bg-[#FAF9F6] text-[11px] uppercase tracking-[0.12em] text-[#656565]">
               <tr>
@@ -726,6 +810,7 @@ function AdminPortal({ health }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* PROJECT VIEW (Kanban Board) */}
@@ -745,7 +830,7 @@ function AdminPortal({ health }) {
                     initiateStatusChange(dragged, col.key);
                   }
                 }}
-                className="flex min-h-[420px] flex-col border border-[#E6E2DA] bg-[#FAF9F6] p-3"
+                className="flex min-h-[140px] flex-col border border-[#E6E2DA] bg-[#FAF9F6] p-3 md:min-h-[420px]"
               >
                 <div className="mb-3 flex items-center justify-between border-b border-[#E6E2DA] pb-2">
                   <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#363636]">
@@ -789,7 +874,7 @@ function AdminPortal({ health }) {
                         <select
                           value={c.status}
                           onChange={(e) => initiateStatusChange(c, e.target.value)}
-                          className="w-full border border-[#E6E2DA] bg-[#FAF9F6] px-2 py-1 text-xs text-[#363636] outline-none"
+                          className="w-full border border-[#E6E2DA] bg-[#FAF9F6] px-2 py-2.5 text-xs text-[#363636] outline-none sm:py-1"
                         >
                           {STATUSES.map((s) => (
                             <option key={s.key} value={s.key}>
@@ -857,8 +942,14 @@ function AdminPortal({ health }) {
 
       {/* STATUS-CHANGE SMS PREVIEW & CONFIRM MODAL */}
       {pendingTransition && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg border border-[#E6E2DA] bg-white p-6 shadow-xl">
+        <div
+          onClick={() => setPendingTransition(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/40 p-3 sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-[#E6E2DA] bg-white p-5 shadow-xl sm:p-6"
+          >
             <div className="flex items-start justify-between">
               <div>
                 <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-[#7D7D7D]">
@@ -868,7 +959,7 @@ function AdminPortal({ health }) {
                   Send SMS to {pendingTransition.client.first_name}?
                 </h2>
               </div>
-              <button onClick={() => setPendingTransition(null)} className="text-[#7D7D7D] hover:text-black">
+              <button onClick={() => setPendingTransition(null)} className="-mr-2 p-2.5 text-[#7D7D7D] hover:text-black">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -920,18 +1011,21 @@ function AdminPortal({ health }) {
 
       {/* SMS OUTBOX / PHONE PREVIEW DRAWER */}
       {showSmsOutbox && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/30">
-          <div className="flex h-full w-full max-w-md flex-col border-l border-[#E6E2DA] bg-[#F7F7F2]">
-            <div className="flex items-center justify-between border-b border-[#E6E2DA] bg-white px-5 py-4">
+        <div onClick={() => setShowSmsOutbox(false)} className="fixed inset-0 z-40 flex justify-end bg-black/30">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-[100dvh] w-full max-w-md flex-col border-l border-[#E6E2DA] bg-[#F7F7F2]"
+          >
+            <div className="flex items-center justify-between border-b border-[#E6E2DA] bg-white px-4 py-3 sm:px-5 sm:py-4">
               <div>
                 <h2 className="font-serif-editorial text-lg text-[#000000]">SMS Outbox</h2>
                 <p className="text-[11px] text-[#7D7D7D]">Automated messages triggered by status changes</p>
               </div>
-              <button onClick={() => setShowSmsOutbox(false)} className="text-[#7D7D7D] hover:text-black">
+              <button onClick={() => setShowSmsOutbox(false)} className="-mr-2 p-2.5 text-[#7D7D7D] hover:text-black">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
               {smsLogs.map((log) => (
                 <div key={log.id} className="border border-[#E6E2DA] bg-white p-4">
                   <div className="mb-2 flex items-center justify-between text-[11px] text-[#7D7D7D]">
@@ -966,7 +1060,7 @@ function AdminPortal({ health }) {
 
       {/* TOAST */}
       {toast && (
-        <div className="fixed right-5 bottom-5 z-50 border border-[#363636] bg-[#363636] px-4 py-3 text-xs text-white shadow-lg">
+        <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 border border-[#363636] bg-[#363636] px-4 py-3 text-xs text-white shadow-lg sm:right-5 sm:bottom-5 sm:left-auto sm:max-w-sm">
           {toast}
         </div>
       )}
@@ -1009,24 +1103,25 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30">
+    <div onClick={onClose} className="fixed inset-0 z-40 flex justify-end bg-black/30">
       <form
+        onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
-        className="flex h-full w-full max-w-lg flex-col border-l border-[#E6E2DA] bg-white"
+        className="flex h-[100dvh] w-full max-w-lg flex-col border-l border-[#E6E2DA] bg-white"
       >
-        <div className="flex items-center justify-between border-b border-[#E6E2DA] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E6E2DA] px-4 py-3 sm:px-6 sm:py-4">
           <div>
             <h2 className="font-serif-editorial text-xl text-[#000000]">
               {client.first_name} {client.last_name}
             </h2>
             <p className="text-xs text-[#7D7D7D]">{client.photoshoot_type}</p>
           </div>
-          <button type="button" onClick={onClose} className="text-[#7D7D7D] hover:text-black">
+          <button type="button" onClick={onClose} className="-mr-2 p-2.5 text-[#7D7D7D] hover:text-black">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <div>
             <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-[#656565]">
               Pipeline Status
@@ -1044,7 +1139,7 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-[#656565]">First Name</label>
               <input
@@ -1063,7 +1158,7 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-[#656565]">Email</label>
               <input
@@ -1098,7 +1193,7 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-[#EFECE6] pt-4">
+          <div className="grid grid-cols-1 gap-3 border-t border-[#EFECE6] pt-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-[#656565]">Deposit Date</label>
               <input
@@ -1165,11 +1260,11 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#E6E2DA] px-6 py-4">
+        <div className="flex flex-col-reverse gap-2 border-t border-[#E6E2DA] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onToggleHidden}
-            className="flex items-center gap-1.5 border border-[#D8D2C7] px-3 py-2 text-xs uppercase tracking-[0.12em] text-[#656565] hover:border-[#363636] hover:text-[#363636]"
+            className="flex items-center justify-center gap-1.5 border border-[#D8D2C7] px-3 py-2.5 text-xs uppercase tracking-[0.12em] text-[#656565] hover:border-[#363636] hover:text-[#363636] sm:py-2"
           >
             {client.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             {client.is_hidden ? 'Unhide' : 'Hide Client'}
@@ -1178,13 +1273,13 @@ function ClientDetailDrawer({ client, onClose, onSave, onToggleHidden }) {
             <button
               type="button"
               onClick={onClose}
-              className="border border-[#D8D2C7] px-4 py-2 text-xs uppercase tracking-[0.12em]"
+              className="flex-1 border border-[#D8D2C7] px-4 py-2.5 text-xs uppercase tracking-[0.12em] sm:flex-none sm:py-2"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="bg-[#363636] px-5 py-2 text-xs uppercase tracking-[0.12em] text-white hover:bg-black"
+              className="flex-1 bg-[#363636] px-5 py-2.5 text-xs uppercase tracking-[0.12em] text-white hover:bg-black sm:flex-none sm:py-2"
             >
               Save Changes
             </button>
@@ -1200,10 +1295,10 @@ function CannedTemplatesEditor({ templates, onSave }) {
 
   return (
     <div className="space-y-4">
-      <div className="border border-[#E6E2DA] bg-white p-4 text-xs text-[#656565]">
-        Available variables:{' '}
+      <div className="flex flex-wrap items-center gap-1.5 border border-[#E6E2DA] bg-white p-4 text-xs text-[#656565]">
+        <span>Available variables:</span>
         {['{{first_name}}', '{{photoshoot_type}}', '{{session_date}}', '{{deposit_amount}}', '{{photos_link}}'].map((v) => (
-          <code key={v} className="mx-1 bg-[#F2ECE4] px-1.5 py-0.5 text-[#363636]">
+          <code key={v} className="inline-block bg-[#F2ECE4] px-1.5 py-0.5 text-[#363636]">
             {v}
           </code>
         ))}
@@ -1212,8 +1307,8 @@ function CannedTemplatesEditor({ templates, onSave }) {
       {templates.map((tpl) => {
         const body = edits[tpl.status_trigger] ?? tpl.body;
         return (
-          <div key={tpl.status_trigger} className="border border-[#E6E2DA] bg-white p-5">
-            <div className="mb-2 flex items-center justify-between">
+          <div key={tpl.status_trigger} className="border border-[#E6E2DA] bg-white p-4 sm:p-5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-serif-editorial text-lg text-[#000000]">{tpl.name}</h3>
                 <p className="text-[11px] uppercase tracking-wider text-[#7D7D7D]">
